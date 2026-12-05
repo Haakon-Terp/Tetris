@@ -1,7 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <unistd.h>
 
+#include "console.h"
+
+// BLOCKS
 const char* block[7][4] = {
     { "..B.", "..B.", "..B.", "..B." },
     { "..B.", ".BB.", ".B..", "...." },
@@ -16,36 +20,37 @@ int field_width = 10;
 int field_height = 20;
 unsigned char* field = NULL;
 
-void plot_character(int x, int y, char c) {
-    printf("\033[%d;%dH%c", y, x, c);
-    fflush(stdout);
-}
+int main(void) {
+    init_console();
 
-int main() {
-    // Allocate field memory
+    // MEMORY FIELD
     field = (unsigned char*)malloc(field_width * field_height);
-    
-    for(int x = 0; x < field_width; x++) {
-        for(int y = 0; y < field_height; y++) {
-            // Ensure all are '==' comparisons
-            field[y * field_width + x] = (x == 0 || x == field_width - 1 || y == field_height - 1) ? 9 : 0;
-        }
-    }
+    if (!field) { close_console(); return 1; }
 
+    for (int x=0; x < field_width; x++) { for (int y=0; y < field_height; y++) {
+        field[y * field_width + x] = (x == 0 || x == field_width - 1 || y == field_height - 1) ? 9 : 0;
+    }}
+
+    // MAIN GAME LOOP
     bool game_over = false;
-    while(!game_over) {
-        system("clear");
-        
-        for(int x = 0; x < field_width; x++) {
-            for(int y = 0; y < field_height; y++) {
-                // Index 9 in this string is '#'
-                plot_character(x + 2, y + 2, " ABCDEFG=#"[field[y * field_width + x]]);
-            }
-        }
-        
-        //break; // Break loop for testing
+    while (!game_over) {
+        clear_back_buffer();
+
+        for (int x=0; x < field_width; x++) { for (int y=0; y < field_height; y++) {
+            char ch = " ABCDEFG=#"[field[y * field_width + x]];
+            // 3x1 "###"
+            char cell_str[4];
+            cell_str[0] = ch; cell_str[1] = ch; cell_str[2] = ch;
+            cell_str[3] = '\0';
+
+            plot_string((x*3) + 2, y + 2, cell_str);
+        }}
+
+        render_frame();
+        usleep(16000);
     }
 
     free(field);
+    close_console();
     return 0;
 }
